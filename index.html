@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>משחק ניחוש מספר</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, sans-serif;
+      min-height: 100vh;
+      background: #f5f0e8;
+      color: #2c2c2c;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px;
+      transition: background 0.5s ease;
+    }
+
+    body.bg-low {
+      background: #ddeeff;
+    }
+    body.bg-high {
+      background: #fde8e8;
+    }
+    body.bg-win {
+      background: #fff8d6;
+    }
+
+    h1 {
+      font-size: clamp(1.8rem, 5vw, 2.8rem);
+      text-align: center;
+      margin-bottom: 10px;
+      text-shadow: 0 2px 6px rgba(0,0,0,0.12);
+      letter-spacing: 1px;
+      color: #2c2c2c;
+    }
+
+    .subtitle {
+      font-size: 1rem;
+      color: #666;
+      margin-bottom: 24px;
+      text-align: center;
+    }
+
+    /* Layout */
+    .layout {
+      display: flex;
+      gap: 24px;
+      width: 100%;
+      max-width: 900px;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    /* Main game card */
+    .game-card {
+      background: #ffffff;
+      border-radius: 24px;
+      padding: 32px 28px;
+      flex: 1 1 320px;
+      max-width: 480px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.10);
+      border: 1px solid #e0d9cc;
+    }
+
+    .feedback-area {
+      min-height: 64px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.4rem;
+      font-weight: 700;
+      margin-bottom: 24px;
+      padding: 12px;
+      transition: all 0.4s ease;
+      background: #f0ebe0;
+      border: 2px solid #ddd5c5;
+      color: #2c2c2c;
+      text-align: center;
+    }
+
+    .feedback-area.low  { background: #1e88e5; border-color: #1565c0; color: #fff; }
+    .feedback-area.high { background: #e53935; border-color: #b71c1c; color: #fff; }
+    .feedback-area.win  { background: #ffd700; border-color: #f9a825; color: #3a2800; }
+
+    .input-row {
+      display: flex;
+      gap: 10px;
+    }
+
+    input[type="number"] {
+      flex: 1;
+      padding: 14px 18px;
+      border-radius: 14px;
+      border: 2px solid #d0c9bb;
+      background: #faf7f2;
+      color: #2c2c2c;
+      font-size: 1.3rem;
+      text-align: center;
+      outline: none;
+      transition: border 0.3s;
+    }
+    input[type="number"]:focus {
+      border-color: #7c3aed;
+    }
+    input[type="number"]::placeholder { color: #aaa; }
+    /* Hide number spinners */
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; }
+    input[type=number] { -moz-appearance: textfield; }
+
+    button {
+      padding: 14px 22px;
+      border-radius: 14px;
+      border: none;
+      cursor: pointer;
+      font-size: 1.1rem;
+      font-weight: 700;
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+    button:hover  { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(0,0,0,0.3); }
+    button:active { transform: translateY(0); }
+
+    .btn-guess {
+      background: linear-gradient(135deg, #7c3aed, #4f46e5);
+      color: #fff;
+      white-space: nowrap;
+    }
+
+    .btn-restart {
+      width: 100%;
+      margin-top: 18px;
+      background: linear-gradient(135deg, #059669, #10b981);
+      color: #fff;
+      font-size: 1.15rem;
+      padding: 15px;
+    }
+
+    /* Range hint bar */
+    .range-bar-wrap {
+      margin: 22px 0 6px;
+    }
+    .range-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      opacity: 0.7;
+      margin-bottom: 6px;
+    }
+    .range-bar {
+      width: 100%;
+      height: 8px;
+      border-radius: 8px;
+      background: #e0d9cc;
+      position: relative;
+    }
+    .range-fill {
+      height: 100%;
+      border-radius: 8px;
+      background: linear-gradient(90deg, #7c3aed, #a78bfa);
+      transition: all 0.4s ease;
+      position: absolute;
+    }
+
+    /* Side panel */
+    .side-panel {
+      background: #ffffff;
+      border-radius: 24px;
+      padding: 24px 20px;
+      flex: 1 1 200px;
+      max-width: 260px;
+      min-width: 200px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.10);
+      border: 1px solid #e0d9cc;
+    }
+
+    .panel-title {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      color: #999;
+      margin-bottom: 16px;
+      text-align: center;
+    }
+
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid #ede7da;
+    }
+    .stat-label { font-size: 0.9rem; color: #777; }
+    .stat-value { font-size: 1.3rem; font-weight: 700; color: #2c2c2c; }
+
+    .history-title {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: #aaa;
+      margin: 18px 0 10px;
+      text-align: center;
+    }
+
+    .history-list {
+      list-style: none;
+      max-height: 220px;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: #ccc transparent;
+    }
+    .history-list::-webkit-scrollbar { width: 4px; }
+    .history-list::-webkit-scrollbar-thumb { background: #ccc; border-radius: 4px; }
+
+    .history-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 7px 10px;
+      border-radius: 8px;
+      margin-bottom: 5px;
+      background: #f5f0e8;
+      color: #2c2c2c;
+      font-size: 0.82rem;
+      animation: slideIn 0.3s ease;
+    }
+    .history-item:first-child { background: #fff8d6; border: 1px solid #f9e07a; }
+
+    /* Win overlay */
+    .win-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.55);
+      backdrop-filter: blur(4px);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+    }
+    .win-overlay.show { display: flex; }
+
+    .win-box {
+      background: linear-gradient(135deg, #ffd700, #ffb300);
+      color: #1a1100;
+      border-radius: 28px;
+      padding: 44px 40px;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+      max-width: 380px;
+      width: 90%;
+      animation: popIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+      position: relative;
+      z-index: 101;
+    }
+    .win-emoji { font-size: 3.5rem; margin-bottom: 10px; }
+    .win-title { font-size: 2rem; font-weight: 800; margin-bottom: 8px; }
+    .win-subtitle { font-size: 1rem; opacity: 0.75; margin-bottom: 20px; }
+    .win-stats {
+      display: flex;
+      gap: 16px;
+      justify-content: center;
+      margin-bottom: 28px;
+    }
+    .win-stat {
+      background: rgba(0,0,0,0.12);
+      border-radius: 14px;
+      padding: 12px 18px;
+    }
+    .win-stat-num { font-size: 1.8rem; font-weight: 800; }
+    .win-stat-lbl { font-size: 0.78rem; opacity: 0.7; }
+
+    .btn-play-again {
+      background: linear-gradient(135deg, #444, #222);
+      color: #fff;
+      font-size: 1.1rem;
+      padding: 14px 36px;
+      border-radius: 14px;
+    }
+
+    /* Balloons */
+    .balloon {
+      position: fixed;
+      bottom: -120px;
+      font-size: clamp(2rem, 5vw, 3.5rem);
+      animation: floatUp linear forwards;
+      z-index: 99;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    /* Animations */
+    @keyframes floatUp {
+      0%   { transform: translateX(0) rotate(0deg);   opacity: 1; bottom: -10%; }
+      50%  { transform: translateX(var(--sway)) rotate(var(--rot)); opacity: 1; }
+      100% { transform: translateX(0) rotate(0deg);   opacity: 0; bottom: 110%; }
+    }
+    @keyframes popIn {
+      from { transform: scale(0.5); opacity: 0; }
+      to   { transform: scale(1);   opacity: 1; }
+    }
+    @keyframes slideIn {
+      from { transform: translateX(20px); opacity: 0; }
+      to   { transform: translateX(0);    opacity: 1; }
+    }
+    @keyframes shake {
+      0%,100% { transform: translateX(0); }
+      25%      { transform: translateX(-8px); }
+      75%      { transform: translateX(8px); }
+    }
+    .shake { animation: shake 0.35s ease; }
+
+    /* Responsive */
+    @media (max-width: 640px) {
+      .layout { flex-direction: column; align-items: stretch; }
+      .game-card, .side-panel { max-width: 100%; min-width: unset; }
+      .side-panel { flex: unset; }
+      .win-box { padding: 32px 24px; }
+      .win-stats { flex-direction: column; align-items: center; }
+    }
+  </style>
+</head>
+<body>
+
+  <h1>🔢 ניחוש מספר</h1>
+  <p class="subtitle">נסה לנחש את המספר בין 1 ל-100</p>
+
+  <div class="layout">
+    <!-- Main game -->
+    <div class="game-card">
+      <div class="feedback-area" id="feedback">בחר מספר ולחץ ניחוש!</div>
+
+      <div class="range-bar-wrap">
+        <div class="range-label">
+          <span id="rangeMin">1</span>
+          <span id="rangeHint">טווח אפשרי</span>
+          <span id="rangeMax">100</span>
+        </div>
+        <div class="range-bar">
+          <div class="range-fill" id="rangeFill" style="right:0%; width:100%;"></div>
+        </div>
+      </div>
+
+      <div class="input-row" style="margin-top:20px;">
+        <input type="number" id="guessInput" min="1" max="100" placeholder="1 – 100" />
+        <button class="btn-guess" id="guessBtn" onclick="makeGuess()">ניחוש</button>
+      </div>
+
+      <button class="btn-restart" onclick="startGame()">משחק חדש 🔄</button>
+    </div>
+
+    <!-- Side panel -->
+    <div class="side-panel">
+      <div class="panel-title">סטטיסטיקות</div>
+      <div class="stat-row">
+        <span class="stat-label">⏱ זמן</span>
+        <span class="stat-value" id="timerDisplay">0s</span>
+      </div>
+      <div class="stat-row">
+        <span class="stat-label">🎯 ניחושים</span>
+        <span class="stat-value" id="guessCount">0</span>
+      </div>
+
+      <div class="history-title">היסטוריית משחקים</div>
+      <ul class="history-list" id="historyList">
+        <li style="text-align:center; opacity:0.4; font-size:0.85rem; padding:8px 0;">אין היסטוריה עדיין</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Win overlay -->
+  <div class="win-overlay" id="winOverlay">
+    <div class="win-box">
+      <div class="win-emoji">🎉</div>
+      <div class="win-title">כל הכבוד!</div>
+      <div class="win-subtitle" id="winSubtitle">ניחשת את המספר!</div>
+      <div class="win-stats">
+        <div class="win-stat">
+          <div class="win-stat-num" id="winGuesses">–</div>
+          <div class="win-stat-lbl">ניחושים</div>
+        </div>
+        <div class="win-stat">
+          <div class="win-stat-num" id="winTime">–</div>
+          <div class="win-stat-lbl">שניות</div>
+        </div>
+      </div>
+      <button class="btn-play-again" onclick="startGame()">שחק שוב 🎮</button>
+    </div>
+  </div>
+
+<script>
+  let secret, guesses, startTime, timerInterval;
+  let rangeMin = 1, rangeMax = 100;
+  const history = [];
+
+  function startGame() {
+    secret   = Math.floor(Math.random() * 100) + 1;
+    guesses  = 0;
+    rangeMin = 1;
+    rangeMax = 100;
+    startTime = Date.now();
+
+    clearInterval(timerInterval);
+    timerInterval = setInterval(updateTimer, 1000);
+
+    document.getElementById('guessCount').textContent   = '0';
+    document.getElementById('timerDisplay').textContent = '0s';
+    document.getElementById('feedback').textContent     = 'בחר מספר ולחץ ניחוש!';
+    document.getElementById('feedback').className       = 'feedback-area';
+    document.getElementById('guessInput').value         = '';
+    document.getElementById('guessInput').disabled      = false;
+    document.getElementById('guessBtn').disabled        = false;
+    document.getElementById('winOverlay').classList.remove('show');
+    document.getElementById('guessInput').focus();
+    updateRangeBar();
+    setBodyBg('');
+  }
+
+  function updateTimer() {
+    const secs = Math.floor((Date.now() - startTime) / 1000);
+    document.getElementById('timerDisplay').textContent = secs + 's';
+  }
+
+  function makeGuess() {
+    const input = document.getElementById('guessInput');
+    const val   = parseInt(input.value, 10);
+
+    if (!val || val < 1 || val > 100) {
+      input.classList.remove('shake');
+      void input.offsetWidth; // reflow
+      input.classList.add('shake');
+      return;
+    }
+
+    guesses++;
+    document.getElementById('guessCount').textContent = guesses;
+    input.value = '';
+
+    const fb = document.getElementById('feedback');
+
+    if (val < secret) {
+      fb.textContent  = `📉 ${val} — נמוך מדי!`;
+      fb.className    = 'feedback-area low';
+      rangeMin        = Math.max(rangeMin, val + 1);
+      setBodyBg('bg-low');
+    } else if (val > secret) {
+      fb.textContent  = `📈 ${val} — גבוה מדי!`;
+      fb.className    = 'feedback-area high';
+      rangeMax        = Math.min(rangeMax, val - 1);
+      setBodyBg('bg-high');
+    } else {
+      // WIN
+      clearInterval(timerInterval);
+      const elapsed = Math.floor((Date.now() - startTime) / 1000);
+
+      fb.textContent = `🎯 ${val} — נכון!`;
+      fb.className   = 'feedback-area win';
+      setBodyBg('bg-win');
+
+      document.getElementById('guessInput').disabled = true;
+      document.getElementById('guessBtn').disabled   = true;
+
+      addHistory(guesses, elapsed);
+      showWin(guesses, elapsed);
+      launchBalloons();
+      return;
+    }
+
+    updateRangeBar();
+    input.focus();
+  }
+
+  function updateRangeBar() {
+    const fill    = document.getElementById('rangeFill');
+    const total   = 99; // 100 - 1
+    const left    = (rangeMin - 1) / total * 100;
+    const width   = (rangeMax - rangeMin) / total * 100;
+    // RTL: right = 100 - left - width, left in visual = right in RTL
+    fill.style.right = ((100 - left - width)) + '%';
+    fill.style.width = width + '%';
+    document.getElementById('rangeMin').textContent = rangeMin;
+    document.getElementById('rangeMax').textContent = rangeMax;
+  }
+
+  function setBodyBg(cls) {
+    document.body.classList.remove('bg-low', 'bg-high', 'bg-win');
+    if (cls) document.body.classList.add(cls);
+  }
+
+  function showWin(g, t) {
+    document.getElementById('winGuesses').textContent  = g;
+    document.getElementById('winTime').textContent     = t + 's';
+    document.getElementById('winSubtitle').textContent = `ניחשת את המספר ${secret}!`;
+    document.getElementById('winOverlay').classList.add('show');
+  }
+
+  function addHistory(g, t) {
+    history.unshift({ game: history.length + 1, guesses: g, time: t });
+    const list = document.getElementById('historyList');
+    if (history.length === 1) list.innerHTML = '';
+
+    const li = document.createElement('li');
+    li.className = 'history-item';
+    li.innerHTML = `
+      <span>משחק ${history[0].game}</span>
+      <span>🎯 ${g} ניחושים</span>
+      <span>⏱ ${t}s</span>
+    `;
+    list.insertBefore(li, list.firstChild);
+  }
+
+  function launchBalloons() {
+    const emojis = ['🎈','🎈','🎉','🎊','🎈','⭐','🌟','🎈'];
+    const count  = 18;
+    for (let i = 0; i < count; i++) {
+      setTimeout(() => {
+        const b = document.createElement('div');
+        b.className = 'balloon';
+        b.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+        const sway = (Math.random() - 0.5) * 120;
+        const rot  = (Math.random() - 0.5) * 40;
+        const dur  = 2.5 + Math.random() * 2;
+        b.style.left = Math.random() * 100 + 'vw';
+        b.style.setProperty('--sway', sway + 'px');
+        b.style.setProperty('--rot',  rot  + 'deg');
+        b.style.animationDuration = dur + 's';
+        document.body.appendChild(b);
+        setTimeout(() => b.remove(), dur * 1000 + 200);
+      }, i * 120);
+    }
+  }
+
+  // Enter key support
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Enter') {
+      if (!document.getElementById('guessBtn').disabled) makeGuess();
+      else startGame();
+    }
+  });
+
+  // Start on load
+  startGame();
+</script>
+</body>
+</html>
